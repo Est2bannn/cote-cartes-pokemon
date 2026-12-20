@@ -233,14 +233,14 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const eur=v=>v==null?'—':v.toLocaleString('fr-FR',{style:'currency',currency:'EUR',minimumFractionDigits:2});
 const usd=v=>v==null?'—':v.toLocaleString('fr-FR',{style:'currency',currency:'USD',minimumFractionDigits:2});
 const sx=n=>{let t=' '+norm(n).replace(/[^a-z0-9]+/g,' ').trim()+' ';if(/^m[ -]/i.test(n))t+='mega ';if(/^mega/.test(t.trim()))t+='m ';return t};
-const qmatch=(c,q)=>{const t=c._s||(c._s=sx(c.n));return q.split(/[^a-z0-9]+/).filter(Boolean).every(w=>t.includes(w))};
+const qmatch=(c,q)=>{const t=c._s||(c._s=sx(c.n));const ws=q.split(/[^a-z0-9]+/).filter(Boolean);return ws.every(w=>t.includes(w))||t.replace(/ /g,'').includes(ws.join(''))};
 const norm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const chg=c=>!c.x&&c.a7&&c.a30&&c.a30>=0.5?(c.a7-c.a30)/c.a30:null;
 const price=c=>c.e??c.a??null;
 const rk=c=>c.x?null:price(c);
 const img=(c,q)=>c.img?esc(c.img)+'/'+q+'.webp':c.ij?esc(c.ij):c.ig?(c.ig.indexOf('scrydex')>0?esc(c.ig)+'/'+(q==='high'?'large':'small'):esc(c.ig)+(q==='high'?'_hires':'')+'.png'):'';
 const PAGE=60;
-let D=null,BY={},NUMS={},NAMES=[],SINGLE=[],list=[],shown=PAGE,CANDS=[],tess=null,done;
+let WORDS=new Map(),D=null,BY={},NUMS={},NAMES=[],SINGLE=[],list=[],shown=PAGE,CANDS=[],tess=null,done;
 const READY=new Promise(r=>done=r);
 const BYSET={};
 const S={q:'',tab:'top',serie:'',set:'',rar:'',min:'0',lang:'',view:'cartes',csort:'recent',cmode:'binder',bset:'',bpage:0};
@@ -411,6 +411,7 @@ function rank(text){
       if(best)for(const c of best[1])add(c,5-best[0]*.5);
     }
   }
+  if(hits.length&&hits[0][1].length<9)for(const w of new Set(words.trim().split(' '))){const L=WORDS.get(w);if(L&&L.length<400)for(const c of L)if(!sc.has(c))add(c,3)}
   /* numéro lu de travers : on le cherche quand même parmi les cartes dont le nom correspond */
   const ds=t.match(/\d+/g)||[];
   if(ds.length)for(const [c,v] of [...sc]){
@@ -603,6 +604,7 @@ async function load(){
     const w=c._n.replace(/[^a-z0-9]+/g,' ').trim();if(w.length>=3){if(!nm.has(w))nm.set(w,[]);nm.get(w).push(c)}
   }
   NAMES=[...nm];SINGLE=NAMES.filter(x=>!x[0].includes(' '));
+  WORDS=new Map();for(const [k,cs] of nm)for(const w of k.split(' '))if(w.length>=5&&!/^\d+$/.test(w)&&w!=='pokemon'){if(!WORDS.has(w))WORDS.set(w,[]);for(const c of cs)WORDS.get(w).push(c)}
   for(const k in BYSET)BYSET[k].sort(byNum);
   fillFilters();
   $('st').remove();
