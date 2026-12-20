@@ -152,7 +152,7 @@ footer{border-top:1px solid var(--line);padding:20px 0 40px;font-size:13px;color
       <label>Série<select id="serie"><option value="">Toutes les séries</option></select></label>
       <label>Extension<select id="set"><option value="">Toutes les extensions</option></select></label>
       <label>Rareté<select id="rar"><option value="">Toutes les raretés</option></select></label>
-      <label>Langue<select id="lang"><option value="">Toutes les langues</option><option value="fr">Français et anglais</option><option value="ja">Japonais</option></select></label>
+      <label>Langue<select id="lang"><option value="">Toutes les langues</option><option value="fr">Français et anglais</option><option value="ja">Japonais</option><option value="tw">Chinois traditionnel</option><option value="cn">Chinois simplifié</option><option value="id">Indonésien</option><option value="th">Thaï</option></select></label>
       <label>Prix<select id="min"><option value="0">Tous les prix</option><option value="1">Plus de 1 €</option><option value="10">Plus de 10 €</option><option value="50">Plus de 50 €</option><option value="200">Plus de 200 €</option></select></label>
     </div>
     <div class="count" id="count"></div>
@@ -251,7 +251,7 @@ function addCol(id,d){const v=COL[id]||{n:0,t:Date.now()};v.n+=d;if(v.n<=0)delet
 
 function filtered(){
   const q=norm(S.q.trim()),min=+S.min;
-  let r=D.cards.filter(c=>(!q||c._n.includes(q))&&(!S.set||c.s===S.set)&&(!S.serie||D.sets[c.s]?.s===S.serie)&&(!S.rar||c.r===S.rar)&&(!S.lang||(S.lang==='ja')===!!c.lg)&&(!min||(price(c)??0)>=min));
+  let r=D.cards.filter(c=>(!q||c._n.includes(q))&&(!S.set||c.s===S.set)&&(!S.serie||D.sets[c.s]?.s===S.serie)&&(!S.rar||c.r===S.rar)&&(!S.lang||(S.lang==='fr'?!c.lg:c.lg===S.lang))&&(!min||(price(c)??0)>=min));
   if(S.tab==='top')r.sort((a,b)=>(rk(b)??-1)-(rk(a)??-1));
   else if(S.tab==='up')r=r.filter(c=>chg(c)>0.02).sort((a,b)=>chg(b)-chg(a));
   else if(S.tab==='down')r=r.filter(c=>chg(c)<-0.02).sort((a,b)=>chg(a)-chg(b));
@@ -260,7 +260,7 @@ function filtered(){
 }
 function tile(c,i,showRank){
   const s=D.sets[c.s]||{},ch=chg(c),u=c.u?Math.max(...Object.values(c.u)):null,o=COL[c.i]?.n;
-  return `<button class="c" data-i="${esc(c.i)}">${o?`<span class="own">×${o}</span>`:''}${img(c,'low')?`<img class="th" loading="lazy" alt="" src="${img(c,'low')}">`:'<span class="th"></span>'}<span class="nm">${showRank?`<span class="rank">${i+1}</span>`:''}<span class="dot" style="background:${TYPE[c.t]||'#ccc'}"></span>${esc(c.n)}</span><span class="pr">${c.x?'≈ ':''}${eur(price(c))}<small>${u!=null?usd(u):''}</small></span><span class="meta">${esc(s.n||c.s)}${c.lg?' (JP)':''} · n° ${esc(c.l)}${s.c?'/'+s.c:''}${c.r?' · '+esc(c.r):''}${ch!=null?` · <span class="chg ${ch>0?'u':'d'}">${ch>0?'▲':'▼'} ${Math.abs(ch*100).toFixed(0)} %</span>`:''}</span></button>`;
+  return `<button class="c" data-i="${esc(c.i)}">${o?`<span class="own">×${o}</span>`:''}${img(c,'low')?`<img class="th" loading="lazy" alt="" src="${img(c,'low')}">`:'<span class="th"></span>'}<span class="nm">${showRank?`<span class="rank">${i+1}</span>`:''}<span class="dot" style="background:${TYPE[c.t]||'#ccc'}"></span>${esc(c.n)}</span><span class="pr">${c.x?'≈ ':''}${eur(price(c))}<small>${u!=null?usd(u):''}</small></span><span class="meta">${esc(s.n||c.s)}${c.lg?' ('+LG[c.lg]+')':''} · n° ${esc(c.l)}${s.c?'/'+s.c:''}${c.r?' · '+esc(c.r):''}${ch!=null?` · <span class="chg ${ch>0?'u':'d'}">${ch>0?'▲':'▼'} ${Math.abs(ch*100).toFixed(0)} %</span>`:''}</span></button>`;
 }
 function render(keep){
   if(!D)return;
@@ -577,7 +577,8 @@ function route(){
   snap();
 }
 function opts(id,vals){$(id).insertAdjacentHTML('beforeend',vals.map(([v,t])=>`<option value="${esc(v)}">${esc(t)}</option>`).join(''))}
-const setLabel=k=>(D.sets[k]?.n||k)+(D.sets[k]?.ja?' (JP)':'');
+const LG={ja:'JP',tw:'TW',cn:'CN',id:'ID',th:'TH'};
+const setLabel=k=>(D.sets[k]?.n||k)+(D.sets[k]?.lg?' ('+LG[D.sets[k].lg]+')':'');
 function setOpts(){
   const ids=Object.keys(D.sets).filter(k=>!S.serie||D.sets[k].s===S.serie).sort((a,b)=>(D.sets[b].d||'').localeCompare(D.sets[a].d||''));
   $('set').innerHTML='<option value="">Toutes les extensions</option>';
@@ -620,15 +621,17 @@ function subText(){
 }
 /* cartes japonaises : fichier à part, chargé après les autres */
 async function loadJA(){
-  try{
-    const r=await fetch('cards_ja.json');if(!r.ok)return;
-    const J=await r.json();
-    for(const k in J.sets){J.sets[k].ja=1;D.sets[k]=J.sets[k]}
-    for(const c of J.cards){c.lg='ja';c._n=norm(c.n);BY[c.i]=c;D.cards.push(c);(BYSET[c.s]||=[]).push(c)}
-    for(const k in J.sets)if(BYSET[k])BYSET[k].sort(byNum);
-    fillFilters();subText();sync();render();
-    if(S.view==='collection')renderCol();
-  }catch(e){}
+  for(const f of ['cards_ja.json','cards_more.json']){
+    try{
+      const r=await fetch(f);if(!r.ok)continue;
+      const J=await r.json();
+      for(const k in J.sets){J.sets[k].lg=J.sets[k].lg||'ja';D.sets[k]=J.sets[k]}
+      for(const c of J.cards){c.lg=c.lg||'ja';c._n=norm(c.n);BY[c.i]=c;D.cards.push(c);(BYSET[c.s]||=[]).push(c)}
+      for(const k in J.sets)if(BYSET[k])BYSET[k].sort(byNum);
+      fillFilters();subText();sync();render();
+      if(S.view==='collection')renderCol();
+    }catch(e){}
+  }
 }
 function start(saved){
   if(saved&&typeof saved==='object'){for(const k in S)if(k!=='view'&&typeof saved[k]===typeof S[k])S[k]=saved[k]}
