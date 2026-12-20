@@ -236,7 +236,7 @@ const norm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerC
 const chg=c=>!c.x&&c.a7&&c.a30&&c.a30>=0.5?(c.a7-c.a30)/c.a30:null;
 const price=c=>c.e??c.a??null;
 const rk=c=>c.x?null:price(c);
-const img=(c,q)=>c.img?esc(c.img)+'/'+q+'.webp':'';
+const img=(c,q)=>c.img?esc(c.img)+'/'+q+'.webp':c.ig?esc(c.ig)+(q==='high'?'_hires':'')+'.png':'';
 const PAGE=60;
 let D=null,BY={},NUMS={},NAMES=[],SINGLE=[],list=[],shown=PAGE,CANDS=[],tess=null,done;
 const READY=new Promise(r=>done=r);
@@ -260,7 +260,7 @@ function filtered(){
 }
 function tile(c,i,showRank){
   const s=D.sets[c.s]||{},ch=chg(c),u=c.u?Math.max(...Object.values(c.u)):null,o=COL[c.i]?.n;
-  return `<button class="c" data-i="${esc(c.i)}">${o?`<span class="own">×${o}</span>`:''}${c.img?`<img class="th" loading="lazy" alt="" src="${img(c,'low')}">`:'<span class="th"></span>'}<span class="nm">${showRank?`<span class="rank">${i+1}</span>`:''}<span class="dot" style="background:${TYPE[c.t]||'#ccc'}"></span>${esc(c.n)}</span><span class="pr">${c.x?'≈ ':''}${eur(price(c))}<small>${u!=null?usd(u):''}</small></span><span class="meta">${esc(s.n||c.s)}${c.lg?' (JP)':''} · n° ${esc(c.l)}${s.c?'/'+s.c:''}${c.r?' · '+esc(c.r):''}${ch!=null?` · <span class="chg ${ch>0?'u':'d'}">${ch>0?'▲':'▼'} ${Math.abs(ch*100).toFixed(0)} %</span>`:''}</span></button>`;
+  return `<button class="c" data-i="${esc(c.i)}">${o?`<span class="own">×${o}</span>`:''}${img(c,'low')?`<img class="th" loading="lazy" alt="" src="${img(c,'low')}">`:'<span class="th"></span>'}<span class="nm">${showRank?`<span class="rank">${i+1}</span>`:''}<span class="dot" style="background:${TYPE[c.t]||'#ccc'}"></span>${esc(c.n)}</span><span class="pr">${c.x?'≈ ':''}${eur(price(c))}<small>${u!=null?usd(u):''}</small></span><span class="meta">${esc(s.n||c.s)}${c.lg?' (JP)':''} · n° ${esc(c.l)}${s.c?'/'+s.c:''}${c.r?' · '+esc(c.r):''}${ch!=null?` · <span class="chg ${ch>0?'u':'d'}">${ch>0?'▲':'▼'} ${Math.abs(ch*100).toFixed(0)} %</span>`:''}</span></button>`;
 }
 function render(keep){
   if(!D)return;
@@ -289,7 +289,7 @@ function renderCol(){
 const spreadN=()=>matchMedia('(min-width:900px)').matches?2:1;
 function slot(c){
   const o=COL[c.i]?.n||0;
-  return `<button class="slot${o?' got':''}" data-i="${esc(c.i)}" aria-label="${esc(c.n)}, n° ${esc(c.l)}${o?', '+o+' exemplaire'+(o>1?'s':''):', pas encore dans ta Cartadex'}">${c.img?`<img loading="lazy" alt="" src="${img(c,'low')}">`:`<span class="noimg">${esc(c.n)}</span>`}<em>${esc(c.l)}</em>${o>1?`<span class="own">×${o}</span>`:''}</button>`;
+  return `<button class="slot${o?' got':''}" data-i="${esc(c.i)}" aria-label="${esc(c.n)}, n° ${esc(c.l)}${o?', '+o+' exemplaire'+(o>1?'s':''):', pas encore dans ta Cartadex'}">${img(c,'low')?`<img loading="lazy" alt="" src="${img(c,'low')}">`:`<span class="noimg">${esc(c.n)}</span>`}<em>${esc(c.l)}</em>${o>1?`<span class="own">×${o}</span>`:''}</button>`;
 }
 function renderBinder(dir){
   if(!D)return;
@@ -324,7 +324,7 @@ function open(id){
   const s=D.sets[c.s]||{},u=c.u||{},ch=chg(c),o=COL[c.i]?.n||0,num=c.l+(s.c?'/'+s.c:'');
   const shops=[['Cardmarket','https://www.cardmarket.com/fr/Pokemon/Products/Search?searchString='+encodeURIComponent(c.n)],c.tp?['TCGPlayer','https://www.tcgplayer.com/product/'+encodeURIComponent(c.tp)]:null,['eBay','https://www.ebay.fr/sch/i.html?_nkw='+encodeURIComponent('pokemon '+c.n+' '+num)],['Vinted','https://www.vinted.fr/catalog?search_text='+encodeURIComponent('pokemon '+c.n+' '+c.l)],['Leboncoin','https://www.leboncoin.fr/recherche?text='+encodeURIComponent('carte pokemon '+c.n)]].filter(Boolean);
   $('dlg').innerHTML=`<div class="dh"><h2>${esc(c.n)}</h2><p>${esc(s.n||c.s)} · n° ${esc(num)}${c.r?' · '+esc(c.r):''}${s.d?' · sortie '+esc(new Date(s.d+'T12:00').toLocaleDateString('fr-FR',{month:'long',year:'numeric'})):''}</p><button class="x" id="x">Fermer</button></div>
-  <div class="db"><div class="top">${c.img?`<a href="${img(c,'high')}" target="_blank" rel="noopener"><img alt="Carte ${esc(c.n)}" src="${img(c,'high')}"></a>`:'<span></span>'}
+  <div class="db"><div class="top">${img(c,'high')?`<a href="${img(c,'high')}" target="_blank" rel="noopener"><img alt="Carte ${esc(c.n)}" src="${img(c,'high')}"></a>`:'<span></span>'}
   <div><div class="big"><div>${eur(price(c))}<span>Cote Cardmarket (tendance)</span></div>${Object.keys(u).length?`<div>${usd(Math.max(...Object.values(u)))}<span>TCGPlayer, meilleure version</span></div>`:''}</div>
   ${ch!=null?`<p class="chg ${ch>0?'u':'d'}">${ch>0?'▲ En hausse':'▼ En baisse'} de ${Math.abs(ch*100).toFixed(0)} % cette semaine par rapport au mois</p>`:''}
   <div class="qty" id="qty">${o?`<button class="sq" data-d="-1" aria-label="Retirer une carte">−</button><b style="font-size:20px;min-width:1.5em;text-align:center">${o}</b><button class="sq" data-d="1" aria-label="Ajouter une carte">+</button><span style="flex-basis:100%;font-size:14px;color:var(--mute)">dans ta Cartadex</span>`:`<button class="btn red" data-d="1">Ajouter à ma Cartadex</button>`}</div></div></div>
