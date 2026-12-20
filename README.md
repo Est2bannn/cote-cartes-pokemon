@@ -5,7 +5,7 @@ cote Cardmarket en euros et prix TCGPlayer en dollars, avec recherche, filtres e
 (les plus chères, en hausse, en baisse, dernières sorties).
 
 On peut aussi scanner une carte en photo (lecture du nom et du numéro avec Tesseract.js, directement dans le navigateur),
-l'ajouter à sa collection façon Pokédex (enregistrée dans le navigateur) et trouver où l'acheter
+l'ajouter à sa Cartadex, un classeur dont on tourne les pages (toutes les cartes de chaque extension, grisées tant qu'on ne les a pas ; enregistré dans le navigateur) et trouver où l'acheter
 (Cardmarket, TCGPlayer, eBay, Vinted, Leboncoin).
 
 - `index.html` : le site (aucune étape de build).
