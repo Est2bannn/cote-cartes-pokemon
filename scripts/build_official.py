@@ -1,6 +1,7 @@
 """Associe les images du site officiel japonais aux cartes japonaises sans image (par extension, numéro et nom)."""
 import json, re, unicodedata, collections
-nm=lambda s: re.sub(r'[\s・･·\-ー〜~]','',unicodedata.normalize('NFKC',s)).lower()
+import html
+nm=lambda s: re.sub(r'[\s・･·\-ー〜~]','',unicodedata.normalize('NFKC',html.unescape(s))).lower()
 off=json.load(open('data/official_jp.json'))
 bys=collections.defaultdict(list)
 for cid,v in off.items():
