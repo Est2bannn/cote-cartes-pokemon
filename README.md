@@ -1,11 +1,16 @@
 # Cote des cartes Pokémon
 
-Site statique qui donne le prix du marché de chaque carte Pokémon (22 349 cartes en français) :
+Application web (site statique) qui donne le prix du marché de chaque carte Pokémon (22 349 cartes en français) :
 cote Cardmarket en euros et prix TCGPlayer en dollars, avec recherche, filtres et classements
 (les plus chères, en hausse, en baisse, dernières sorties).
 
+On peut aussi scanner une carte en photo (lecture du nom et du numéro avec Tesseract.js, directement dans le navigateur),
+l'ajouter à sa collection façon Pokédex (enregistrée dans le navigateur) et trouver où l'acheter
+(Cardmarket, TCGPlayer, eBay, Vinted, Leboncoin).
+
 - `index.html` : le site (aucune étape de build).
 - `cards.json` : instantané des prix, généré depuis l'API publique [TCGdex](https://tcgdex.dev).
+- `ocr/` : Tesseract.js 5.1.1, son moteur WebAssembly et le modèle français (licence Apache 2.0).
 - `scripts/` : scripts Python pour régénérer `cards.json`
   (`fetch.py` télécharge chaque carte, `sets.py` les extensions, `build.py` produit le JSON).
 

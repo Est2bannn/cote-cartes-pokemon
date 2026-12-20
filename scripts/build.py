@@ -9,6 +9,8 @@ for f in glob.glob('data/raw/*.json'):
     tv={k:v for k,v in tv.items() if v}
     tpid=next((v.get('productId') for v in tp.values() if isinstance(v,dict) and v.get('productId')),None)
     s=d.get('set',{}); si=sets.get(s.get('id'),{})
+    oc=(s.get('cardCount') or {}).get('official')
+    if oc and s.get('id') in sets: sets[s['id']]['c']=oc
     rows.append({'i':d['id'],'n':d['name'],'s':s.get('id'),'l':d.get('localId'),'r':d.get('rarity') or '',
       't':(d.get('types') or [d.get('category','')])[0],'img':d.get('image'),
       'e':r2(cm.get('trend')) ,'a':r2(cm.get('avg')),'lo':r2(cm.get('low')),'a7':r2(cm.get('avg7')),'a30':r2(cm.get('avg30')),
