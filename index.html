@@ -2,9 +2,12 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cote des cartes Pokémon</title>
-<meta name="claude:search" content="Application de cote des cartes Pokémon : on cherche une carte ou on la prend en photo pour la reconnaître, on voit son prix Cardmarket en euros et TCGPlayer en dollars, puis on l'ajoute à sa collection façon Pokédex. Classements des cartes les plus chères, en hausse et en baisse, et liens pour acheter la carte. Bandeau rouge et cartes blanches, comme un argus de cartes à collectionner.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#d92b1f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Cartadex">
+<title>Cartadex, la cote de tes cartes Pokémon</title>
+<meta name="claude:search" content="Cartadex, application de cote des cartes Pokémon : on cherche une carte ou on la prend en photo pour la reconnaître, on voit son prix Cardmarket en euros et TCGPlayer en dollars, puis on l'ajoute à sa Cartadex, une collection façon Pokédex. Classements des cartes les plus chères, en hausse et en baisse, et liens pour acheter la carte. Bandeau rouge, menu en bas avec un gros bouton de scan, comme un argus de cartes à collectionner.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -15,17 +18,21 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-u
 a{color:var(--red2)}
 button{font:inherit;color:inherit}
 .wrap{max-width:1240px;margin:0 auto;padding:0 16px}
-header{background:var(--red);color:#fff;padding:24px 0 0;position:relative;overflow:hidden}
+header{background:var(--red);color:#fff;padding:24px 0 26px;position:relative;overflow:hidden}
 header svg.ball{position:absolute;right:-60px;top:-50px;width:340px;height:340px;opacity:.16}
 h1{font-size:clamp(30px,6vw,50px);line-height:1.05;font-weight:800;margin:0 0 6px;letter-spacing:-.01em}
 .sub{margin:0 0 18px;color:#ffe3df;max-width:62ch}
 .search{display:flex;gap:8px;background:#fff;border-radius:14px;padding:6px;box-shadow:0 6px 0 #a31a10;max-width:720px}
 .search input{flex:1;border:0;font:500 18px Rubik,sans-serif;padding:10px 12px;color:#17171a;background:transparent;outline:none}
 .search:focus-within{outline:3px solid var(--yel)}
-.tabs{display:flex;gap:4px;margin-top:22px;overflow-x:auto;scrollbar-width:none}
-.tabs a{flex:none;color:#fff;font:700 16px Rubik,sans-serif;padding:12px 16px;border-radius:12px 12px 0 0;text-decoration:none;min-height:44px;display:flex;align-items:center;gap:8px}
-.tabs a[aria-current=page]{background:var(--bg);color:var(--ink)}
-.tabs a b{background:var(--yel);color:#17171a;border-radius:20px;padding:0 8px;font-size:13px}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:5;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--card);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -4px 20px #0002}
+.tabs a{display:flex;flex-direction:column;align-items:center;justify-content:end;gap:2px;min-height:52px;color:var(--mute);text-decoration:none;font:700 12px Rubik,sans-serif;position:relative}
+.tabs svg{width:26px;height:26px}
+.tabs a[aria-current=page]{color:var(--red2)}
+.tabs .mid span{display:grid;place-items:center;width:58px;height:58px;margin-top:-28px;border-radius:50%;background:var(--red);color:#fff;border:4px solid var(--card);box-shadow:0 3px 0 #a31a10}
+.tabs .mid[aria-current=page]{color:var(--red2)}
+.tabs b[hidden]{display:none}.tabs b{position:absolute;top:-2px;left:calc(50% + 6px);background:var(--yel);color:#17171a;border-radius:20px;padding:0 6px;font-size:11px;line-height:17px}
+body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
 .chips{display:flex;gap:8px;flex-wrap:wrap;padding:18px 0 0}
 .chips button{border:1px solid var(--line);background:var(--card);border-radius:30px;padding:0 16px;min-height:44px;font-weight:700;cursor:pointer}
@@ -97,14 +104,9 @@ footer{border-top:1px solid var(--line);padding:20px 0 40px;font-size:13px;color
 <header>
   <svg class="ball" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="none" stroke="#fff" stroke-width="8"/><path d="M4 50h30M66 50h30" stroke="#fff" stroke-width="8"/><circle cx="50" cy="50" r="13" fill="none" stroke="#fff" stroke-width="8"/></svg>
   <div class="wrap">
-    <h1>Cote des cartes Pokémon</h1>
+    <h1>Cartadex</h1>
     <p class="sub" id="sub">Le prix du marché de chaque carte, d'après Cardmarket (€) et TCGPlayer ($).</p>
     <form class="search" id="f" role="search"><input id="q" type="search" placeholder="Cherche une carte : Dracaufeu, Pikachu, Mew ex…" autocomplete="off" aria-label="Nom de la carte"></form>
-    <nav class="tabs" id="tabs">
-      <a href="#cartes" data-v="cartes">Cartes</a>
-      <a href="#scanner" data-v="scanner">Scanner</a>
-      <a href="#collection" data-v="collection">Collection <b id="nb">0</b></a>
-    </nav>
   </div>
 </header>
 
@@ -139,7 +141,7 @@ footer{border-top:1px solid var(--line);padding:20px 0 40px;font-size:13px;color
       </div>
       <div>
         <h2 id="sh">Scanner une carte</h2>
-        <p class="hint" id="shint">L'appli lit le nom et le numéro en bas de la carte (par exemple 136/189), puis te propose les cartes qui correspondent. Touche la bonne pour voir son prix et l'ajouter à ta collection.</p>
+        <p class="hint" id="shint">L'appli lit le nom et le numéro en bas de la carte (par exemple 136/189), puis te propose les cartes qui correspondent. Touche la bonne pour voir son prix et l'ajouter à ta Cartadex.</p>
         <div class="prog" id="sprog" hidden><i id="spg"></i></div>
         <div class="grid" id="cands"></div>
       </div>
@@ -155,11 +157,17 @@ footer{border-top:1px solid var(--line);padding:20px 0 40px;font-size:13px;color
     </div>
     <div class="count"></div>
     <div class="grid" id="cgrid"></div>
-    <div class="empty" id="cempty" hidden><p>Ta collection est vide. Scanne une carte ou ouvre une carte de la liste, puis touche « Ajouter à ma collection ».</p><a class="btn red" href="#scanner">Scanner une carte</a></div>
-    <p class="hint" style="margin:16px 0 40px">Ta collection est enregistrée sur cet appareil, dans ce navigateur.</p>
+    <div class="empty" id="cempty" hidden><p>Ta Cartadex est vide. Scanne une carte ou ouvre une carte de la liste, puis touche « Ajouter à ma Cartadex ».</p><a class="btn red" href="#scanner">Scanner une carte</a></div>
+    <p class="hint" style="margin:16px 0 40px">Ta Cartadex est enregistrée sur cet appareil, dans ce navigateur.</p>
   </section>
 </main>
 <footer><div class="wrap">Prix : API publique TCGdex, qui reprend les cotes Cardmarket (tendance, en euros) et TCGPlayer (prix du marché, en dollars). Images des cartes : TCGdex. Indication de prix seulement, pas une offre d'achat ou de vente.</div></footer>
+
+<nav class="tabs" id="tabs" aria-label="Menu">
+  <a href="#cartes" data-v="cartes"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="11" height="15" rx="2"/><path d="M9 21h9a2 2 0 0 0 2-2V8"/></svg>Cartes</a>
+  <a href="#scanner" data-v="scanner" class="mid"><span><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3.5"/></svg></span>Scanner</a>
+  <a href="#collection" data-v="collection"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h5M15.5 12h5"/><circle cx="12" cy="12" r="3"/></svg>Ma Cartadex <b id="nb" hidden>0</b></a>
+</nav>
 
 <dialog id="dlg"></dialog>
 
@@ -185,7 +193,7 @@ const S={q:'',tab:'top',serie:'',set:'',rar:'',min:'0',view:'cartes',csort:'rece
 /* collection : {id:{n:nombre,t:date d'ajout}} */
 let COL={};
 try{COL=JSON.parse(localStorage.getItem('pkdx-collection')||'{}')||{}}catch(e){COL={}}
-function saveCol(){try{localStorage.setItem('pkdx-collection',JSON.stringify(COL))}catch(e){}$('nb').textContent=Object.values(COL).reduce((s,v)=>s+v.n,0)}
+function saveCol(){try{localStorage.setItem('pkdx-collection',JSON.stringify(COL))}catch(e){}const n=Object.values(COL).reduce((s,v)=>s+v.n,0);$('nb').textContent=n;$('nb').hidden=!n}
 function addCol(id,d){const v=COL[id]||{n:0,t:Date.now()};v.n+=d;if(v.n<=0)delete COL[id];else COL[id]=v;saveCol()}
 
 function filtered(){
@@ -214,7 +222,7 @@ function renderCol(){
   const items=Object.entries(COL).map(([id,v])=>({c:BY[id],v})).filter(x=>x.c);
   const n=items.reduce((s,x)=>s+x.v.n,0),val=items.reduce((s,x)=>s+(price(x.c)||0)*x.v.n,0);
   const best=items.slice().sort((a,b)=>(price(b.c)||0)-(price(a.c)||0))[0];
-  $('kpis').innerHTML=`<div>${eur(val)}<span>Valeur de ta collection</span></div><div>${n}<span>carte${n>1?'s':''}, dont ${items.length} différente${items.length>1?'s':''}</span></div>${best?`<div>${eur(price(best.c))}<span>Ta plus chère : ${esc(best.c.n)}</span></div>`:''}`;
+  $('kpis').innerHTML=`<div>${eur(val)}<span>Valeur de ta Cartadex</span></div><div>${n}<span>carte${n>1?'s':''}, dont ${items.length} différente${items.length>1?'s':''}</span></div>${best?`<div>${eur(price(best.c))}<span>Ta plus chère : ${esc(best.c.n)}</span></div>`:''}`;
   if(S.csort==='value')items.sort((a,b)=>(price(b.c)||0)-(price(a.c)||0));
   else if(S.csort==='set')items.sort((a,b)=>(D.sets[a.c.s]?.d||'').localeCompare(D.sets[b.c.s]?.d||'')||(parseInt(a.c.l)||0)-(parseInt(b.c.l)||0));
   else items.sort((a,b)=>b.v.t-a.v.t);
@@ -234,7 +242,7 @@ function open(id){
   <div class="db"><div class="top">${c.img?`<a href="${img(c,'high')}" target="_blank" rel="noopener"><img alt="Carte ${esc(c.n)}" src="${img(c,'high')}"></a>`:'<span></span>'}
   <div><div class="big"><div>${eur(price(c))}<span>Cote Cardmarket (tendance)</span></div>${Object.keys(u).length?`<div>${usd(Math.max(...Object.values(u)))}<span>TCGPlayer, meilleure version</span></div>`:''}</div>
   ${ch!=null?`<p class="chg ${ch>0?'u':'d'}">${ch>0?'▲ En hausse':'▼ En baisse'} de ${Math.abs(ch*100).toFixed(0)} % cette semaine par rapport au mois</p>`:''}
-  <div class="qty" id="qty">${o?`<button class="sq" data-d="-1" aria-label="Retirer une carte">−</button><b style="font-size:20px;min-width:1.5em;text-align:center">${o}</b><button class="sq" data-d="1" aria-label="Ajouter une carte">+</button><span style="flex-basis:100%;font-size:14px;color:var(--mute)">dans ta collection</span>`:`<button class="btn red" data-d="1">Ajouter à ma collection</button>`}</div></div></div>
+  <div class="qty" id="qty">${o?`<button class="sq" data-d="-1" aria-label="Retirer une carte">−</button><b style="font-size:20px;min-width:1.5em;text-align:center">${o}</b><button class="sq" data-d="1" aria-label="Ajouter une carte">+</button><span style="flex-basis:100%;font-size:14px;color:var(--mute)">dans ta Cartadex</span>`:`<button class="btn red" data-d="1">Ajouter à ma Cartadex</button>`}</div></div></div>
   ${c.x?'<p class="warn"><b>Prix Cardmarket à vérifier :</b> la source associe la même fiche Cardmarket à plusieurs cartes, donc ce prix peut être celui d\'une autre version.</p>':''}
   <h3>Où l'acheter</h3><div class="links">${shops.map(([n,h])=>`<a href="${esc(h)}" target="_blank" rel="noopener">${esc(n)}</a>`).join('')}</div>
   <h3>Cardmarket, en euros</h3>${bars([['Prix le plus bas',c.lo,eur],['Moyenne du jour',c.a,eur],['Moyenne 7 jours',c.a7,eur],['Moyenne 30 jours',c.a30,eur],['Tendance',c.e,eur],['Tendance holo/reverse',c.eh,eur]])}
@@ -286,7 +294,7 @@ async function scan(file){
     $('spg').style.width='100%';
     await READY;
     CANDS=match(a.data.text+'\n'+b.data.text);
-    if(CANDS.length){$('sh').textContent=CANDS.length===1?'Voici ta carte':'C\'est laquelle ?';$('shint').textContent='Touche ta carte pour voir son prix et l\'ajouter à ta collection.'}
+    if(CANDS.length){$('sh').textContent=CANDS.length===1?'Voici ta carte':'C\'est laquelle ?';$('shint').textContent='Touche ta carte pour voir son prix et l\'ajouter à ta Cartadex.'}
     else{$('sh').textContent='Carte non reconnue';$('shint').textContent='Réessaie avec une photo plus nette, bien de face, ou tape son nom dans la recherche en haut.'}
     showCands();
     $('sh').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'});
