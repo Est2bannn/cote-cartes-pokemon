@@ -114,6 +114,17 @@ h3{font-size:16px;margin:18px 0 6px}
 .bnav{display:flex;align-items:center;justify-content:center;gap:12px;margin:16px 0 4px}
 .bnav span{font-weight:700;min-width:7em;text-align:center}
 .bnav .btn:disabled{opacity:.35;cursor:default}
+.mf{margin-top:18px}.mf label{display:block;font-weight:700;margin-bottom:8px}
+.mf .search{box-shadow:none;border:1px solid var(--line);background:var(--card)}
+.mf .search input{color:var(--ink)}
+.ocrd{margin-top:14px;font-size:13px;color:var(--mute)}.ocrd pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:160px;overflow:auto}
+#camov{position:fixed;inset:0;z-index:30;background:#000}
+#camov[hidden]{display:none}
+#vid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.guide{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);width:min(84vw,calc(66vh*63/88));aspect-ratio:63/88;border:3px solid var(--yel);border-radius:14px;box-shadow:0 0 0 100vmax #0009}
+.camhint{position:absolute;top:calc(14px + env(safe-area-inset-top));left:16px;right:16px;margin:0;text-align:center;color:#fff;font-weight:700;text-shadow:0 1px 4px #000}
+.camacts{position:absolute;left:0;right:0;bottom:calc(18px + env(safe-area-inset-bottom));display:flex;justify-content:center;gap:12px;padding:0 16px}
+.camacts .ghost{color:#fff;border-color:#fff8;background:#0006}
 .warn{background:light-dark(#fff4cc,#3a3214);border-radius:10px;padding:10px 12px;font-size:14px}
 footer{border-top:1px solid var(--line);padding:20px 0 40px;font-size:13px;color:var(--mute)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -154,7 +165,7 @@ footer{border-top:1px solid var(--line);padding:20px 0 40px;font-size:13px;color
       <div>
         <div class="shot" id="shot">Prends ta carte en photo, bien à plat, de face et avec assez de lumière.</div>
         <div class="acts">
-          <label class="btn red">Prendre une photo<input id="cam" type="file" accept="image/*" capture="environment"></label>
+          <button class="btn red" id="camb">Prendre une photo</button><input id="cam" type="file" accept="image/*" capture="environment" hidden>
           <label class="btn ghost">Choisir une image<input id="pick" type="file" accept="image/*"></label>
         </div>
       </div>
@@ -163,6 +174,11 @@ footer{border-top:1px solid var(--line);padding:20px 0 40px;font-size:13px;color
         <p class="hint" id="shint">L'appli lit le nom et le numéro en bas de la carte (par exemple 136/189), puis te propose les cartes qui correspondent. Touche la bonne pour voir son prix et l'ajouter à ta Cartadex.</p>
         <div class="prog" id="sprog" hidden><i id="spg"></i></div>
         <div class="grid" id="cands"></div>
+        <form id="mf" class="mf" hidden>
+          <label for="mq">Ce n'est pas la bonne ? Cherche à la main :</label>
+          <div class="search"><input id="mq" type="search" placeholder="Nom ou numéro, par ex. Fouinar 136/189" autocomplete="off"><button class="btn red" type="submit">Chercher</button></div>
+        </form>
+        <details class="ocrd" id="ocrd" hidden><summary>Ce que l'appli a lu sur la photo</summary><pre id="ocrtxt"></pre></details>
       </div>
     </div>
   </section>
@@ -198,6 +214,12 @@ footer{border-top:1px solid var(--line);padding:20px 0 40px;font-size:13px;color
   <a href="#collection" data-v="collection"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h5M15.5 12h5"/><circle cx="12" cy="12" r="3"/></svg>Ma Cartadex <b id="nb" hidden>0</b></a>
 </nav>
 
+<div id="camov" hidden>
+  <video id="vid" playsinline muted autoplay></video>
+  <p class="camhint">Place la carte dans le cadre, bien à plat et bien éclairée</p>
+  <div class="guide" id="guide"></div>
+  <div class="camacts"><button class="btn ghost" id="camx">Annuler</button><button class="btn red" id="shoot">Prendre la photo</button></div>
+</div>
 <dialog id="dlg"></dialog>
 
 <script>
@@ -215,7 +237,7 @@ const price=c=>c.e??c.a??null;
 const rk=c=>c.x?null:price(c);
 const img=(c,q)=>c.img?esc(c.img)+'/'+q+'.webp':'';
 const PAGE=60;
-let D=null,BY={},NUMS={},NAMES=[],list=[],shown=PAGE,CANDS=[],tess=null,done;
+let D=null,BY={},NUMS={},NAMES=[],SINGLE=[],list=[],shown=PAGE,CANDS=[],tess=null,done;
 const READY=new Promise(r=>done=r);
 const BYSET={};
 const S={q:'',tab:'top',serie:'',set:'',rar:'',min:'0',view:'cartes',csort:'recent',cmode:'binder',bset:'',bpage:0};
@@ -322,46 +344,225 @@ function loadTess(){
   if(!tess)tess=new Promise((ok,ko)=>{const s=document.createElement('script');s.src='ocr/tesseract.min.js';s.onload=ok;s.onerror=ko;document.head.append(s)});
   return tess;
 }
-function toCanvas(im,crop){
-  const W=im.naturalWidth,H=im.naturalHeight,sx=crop[0]*W,sy=crop[1]*H,sw=crop[2]*W,sh=crop[3]*H;
-  const k=Math.min(2,1600/sw),cv=document.createElement('canvas');
-  cv.width=Math.round(sw*k);cv.height=Math.round(sh*k);
-  const g=cv.getContext('2d');g.filter='grayscale(1) contrast(1.4)';g.drawImage(im,sx,sy,sw,sh,0,0,cv.width,cv.height);
+/* découpe une zone (fractions x,y,l,h) de l'image et la met à l'échelle */
+function crop(src,b){
+  const W=src.naturalWidth||src.width,H=src.naturalHeight||src.height,sx=b[0]*W,sy=b[1]*H,sw=b[2]*W,sh=b[3]*H;
+  const k=Math.min(2,2000/sw),cv=document.createElement('canvas');
+  cv.width=Math.max(1,Math.round(sw*k));cv.height=Math.max(1,Math.round(sh*k));
+  cv.getContext('2d',{willReadFrequently:true}).drawImage(src,sx,sy,sw,sh,0,0,cv.width,cv.height);
   return cv;
 }
-function match(text){
-  const t=norm(text),cand=new Map(),add=(c,p)=>cand.set(c,(cand.get(c)||0)+p);
-  for(const m of t.matchAll(/(\d{1,3})\s*[\/|]\s*(\d{2,3})/g)){const n=String(+m[1]),tot=+m[2];for(const c of (NUMS[n]||[])){const s=D.sets[c.s];add(c,s&&s.c===tot?6:1)}}
-  for(const m of t.matchAll(/\b(swsh|sm|xy|sv|bw|hgss|dp)\s?(\d{2,3})\b/g)){const p=(m[1]+m[2]).toUpperCase();for(const c of (NUMS[p]||[]))add(c,5)}
-  const words=' '+t.replace(/[^a-z0-9]+/g,' ')+' ';
-  const hits=[];for(const [nm,cs] of NAMES){const at=words.indexOf(' '+nm+' ');if(at>=0)hits.push([at,nm,cs])}
-  hits.sort((a,b)=>a[0]-b[0]||b[1].length-a[1].length).forEach(([at,nm,cs],i)=>{for(const c of cs)add(c,(i?3:5)+nm.length/10)});
-  return [...cand].sort((a,b)=>b[1]-a[1]||(price(b[0])||0)-(price(a[0])||0)).filter(x=>x[1]>=4).slice(0,8).map(x=>x[0]);
+function otsu(h,n){
+  let sum=0;for(let i=0;i<256;i++)sum+=i*h[i];
+  let sB=0,wB=0,max=0,t=128;
+  for(let i=0;i<256;i++){wB+=h[i];if(!wB)continue;const wF=n-wB;if(!wF)break;sB+=i*h[i];const mB=sB/wB,mF=(sum-sB)/wF,v=wB*wF*(mB-mF)*(mB-mF);if(v>max){max=v;t=i}}
+  return t;
 }
-async function scan(file){
-  if(!file)return;
-  const url=URL.createObjectURL(file);
-  $('shot').innerHTML=`<img alt="Ta photo" src="${url}">`;
-  CANDS=[];showCands();
-  $('sh').textContent='Lecture de la carte…';$('shint').textContent='Ça peut prendre 10 à 20 secondes la première fois.';
-  $('sprog').hidden=false;$('spg').style.width='5%';
-  let pass=0;
+/* niveaux de gris étirés, ou noir et blanc (texte noir sur fond blanc) */
+function prep(cv,mode){
+  const g=cv.getContext('2d'),d=g.getImageData(0,0,cv.width,cv.height),a=d.data,n=a.length/4,gr=new Uint8Array(n),h=new Uint32Array(256);
+  for(let i=0;i<n;i++){const v=(a[4*i]*77+a[4*i+1]*150+a[4*i+2]*29)>>8;gr[i]=v;h[v]++}
+  let lo=0,hi=255,c=0;
+  for(let v=0;v<256;v++){c+=h[v];if(c>n*.02){lo=v;break}}
+  c=0;for(let v=255;v>=0;v--){c+=h[v];if(c>n*.02){hi=v;break}}
+  const sc=255/Math.max(20,hi-lo),h2=new Uint32Array(256);
+  for(let i=0;i<n;i++){const v=Math.max(0,Math.min(255,Math.round((gr[i]-lo)*sc)));gr[i]=v;h2[v]++}
+  let th=-1,white=0;
+  if(mode==='bin'){th=otsu(h2,n);for(let v=th+1;v<256;v++)white+=h2[v]}
+  const inv=mode==='bin'&&white<n*.5;
+  for(let i=0;i<n;i++){let v=gr[i];if(th>=0)v=(v>th)!==inv?255:0;a[4*i]=a[4*i+1]=a[4*i+2]=v;a[4*i+3]=255}
+  g.putImageData(d,0,0);return cv;
+}
+function lev(a,b,max){
+  if(Math.abs(a.length-b.length)>max)return max+1;
+  let prev=Array.from({length:b.length+1},(_,i)=>i);
+  for(let i=1;i<=a.length;i++){
+    const cur=[i];let min=i;
+    for(let j=1;j<=b.length;j++){const v=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));cur.push(v);if(v<min)min=v}
+    if(min>max)return max+1;prev=cur;
+  }
+  return prev[b.length];
+}
+/* classe les cartes selon le texte lu : numéro/total, code promo, nom (même avec des fautes) */
+function rank(text){
+  const t=norm(text),sc=new Map(),add=(c,p)=>sc.set(c,(sc.get(c)||0)+p);
+  const pairs=[];
+  for(const m of t.matchAll(/(\d{1,3})\s*[\/\\|]\s*(\d{2,3})/g))pairs.push([+m[1],+m[2],1]);
+  for(const m of t.matchAll(/\b(\d{1,3})\s+(\d{2,3})\b/g))pairs.push([+m[1],+m[2],0]);
+  for(const m of t.matchAll(/\b(\d{3})[1il!|](\d{3})\b/g))pairs.push([+m[1],+m[2],0]);
+  const seen=new Set();
+  for(const [n,tot,slash] of pairs){
+    const k=n+'/'+tot;if(seen.has(k))continue;seen.add(k);
+    for(const c of (NUMS[String(n)]||[])){const s=D.sets[c.s];if(s&&s.c===tot)add(c,6);else if(slash)add(c,1)}
+  }
+  for(const m of t.matchAll(/\b(swsh|sm|xy|sv|bw|hgss|dp)\s?(\d{2,3})\b/g))for(const c of (NUMS[(m[1]+m[2]).toUpperCase()]||[]))add(c,5);
+  const words=' '+t.replace(/[^a-z0-9]+/g,' ')+' ';
+  const hits=[];
+  for(const [nm,cs] of NAMES){const at=words.indexOf(' '+nm+' ');if(at>=0)hits.push([at,nm,cs])}
+  hits.sort((a,b)=>a[0]-b[0]||b[1].length-a[1].length).forEach(([at,nm,cs],i)=>{for(const c of cs)add(c,(i?3:5)+nm.length/10)});
+  if(!hits.length){
+    const toks=[...new Set(words.trim().split(' ').filter(w=>w.length>=5&&!/^\d+$/.test(w)))];
+    for(const w of toks){
+      const max=w.length>=9?2:1;let best=null;
+      for(const [nm,cs] of SINGLE){const d=lev(w,nm,max);if(d<=max&&(!best||d<best[0]))best=[d,cs]}
+      if(best)for(const c of best[1])add(c,5-best[0]*.5);
+    }
+  }
+  /* numéro lu de travers : on le cherche quand même parmi les cartes dont le nom correspond */
+  const ds=t.match(/\d+/g)||[];
+  if(ds.length)for(const [c,v] of [...sc]){
+    if(v<3)continue;
+    const n=/^\d+$/.test(c.l)?String(+c.l):'';
+    if(n.length>=2&&ds.some(d=>d===n||(d.startsWith(n)&&d.length<=n.length+3)))sc.set(c,sc.get(c)+2);
+    const tot=D.sets[c.s]?.c;
+    if(tot&&ds.some(d=>d.includes(String(tot))))sc.set(c,sc.get(c)+2);
+  }
+  return [...sc].sort((a,b)=>b[1]-a[1]||(price(b[0])||0)-(price(a[0])||0)).filter(x=>x[1]>=4);
+}
+const good=r=>r.length&&r[0][1]>=6&&(r.length<2||r[0][1]-r[1][1]>=2);
+
+/* ---- repérage de la carte sur la photo (OpenCV) ---- */
+let cvp=null;
+function loadCV(){
+  if(!cvp)cvp=new Promise((ok,ko)=>{
+    const s=document.createElement('script');s.src='cv/opencv.js';
+    s.onload=async()=>{
+      for(let i=0;i<150&&!(window.cv&&window.cv.Mat);i++)await new Promise(r=>setTimeout(r,100));
+      window.cv&&window.cv.Mat?ok():ko(new Error('opencv'));
+    };
+    s.onerror=ko;document.head.append(s);
+  });
+  return cvp;
+}
+function orderPts(p){
+  const s=p.map(q=>q.x+q.y),d=p.map(q=>q.x-q.y);
+  return [p[s.indexOf(Math.min(...s))],p[d.indexOf(Math.max(...d))],p[s.indexOf(Math.max(...s))],p[d.indexOf(Math.min(...d))]];
+}
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+function detectCard(src){
+  const cv=window.cv,W=src.naturalWidth||src.width,H=src.naturalHeight||src.height,sc=Math.min(1,640/Math.max(W,H));
+  const sm=document.createElement('canvas');sm.width=Math.round(W*sc);sm.height=Math.round(H*sc);
+  sm.getContext('2d').drawImage(src,0,0,sm.width,sm.height);
+  const mats=[],T=m=>(mats.push(m),m);
+  let best=null;
   try{
-    const im=new Image();im.src=url;await im.decode();
-    await loadTess();$('spg').style.width='20%';
-    const w=await Tesseract.createWorker('fra',1,{workerPath:new URL('ocr/worker.min.js',location.href).href,corePath:new URL('ocr/',location.href).href,langPath:new URL('ocr',location.href).href,logger:m=>{if(m.status==='recognizing text')$('spg').style.width=(20+(pass+m.progress)*38)+'%'}});
-    const a=await w.recognize(toCanvas(im,[0,0,1,.2]));pass=1;
-    const b=await w.recognize(toCanvas(im,[0,.8,1,.2]));
+    const gray=T(new cv.Mat()),blur=T(new cv.Mat());
+    cv.cvtColor(T(cv.imread(sm)),gray,cv.COLOR_RGBA2GRAY);
+    cv.GaussianBlur(gray,blur,new cv.Size(7,7),0);
+    const edges=T(new cv.Mat()),th=T(new cv.Mat()),thi=T(new cv.Mat());
+    cv.Canny(blur,edges,30,90);
+    cv.dilate(edges,edges,T(cv.getStructuringElement(cv.MORPH_RECT,new cv.Size(5,5))));
+    cv.morphologyEx(edges,edges,cv.MORPH_CLOSE,T(cv.getStructuringElement(cv.MORPH_RECT,new cv.Size(9,9))));
+    cv.threshold(blur,th,0,255,cv.THRESH_BINARY+cv.THRESH_OTSU);
+    cv.bitwise_not(th,thi);
+    const total=sm.width*sm.height;
+    for(const m of [edges,th,thi]){
+      const cs=T(new cv.MatVector()),hi=T(new cv.Mat());
+      cv.findContours(m,cs,hi,cv.RETR_LIST,cv.CHAIN_APPROX_SIMPLE);
+      for(let i=0;i<cs.size();i++){
+        const c=cs.get(i),area=cv.contourArea(c);
+        if(area<total*.10||area>total*.97){c.delete();continue}
+        const hull=new cv.Mat();cv.convexHull(c,hull);
+        let pts=null;
+        const rect=cv.minAreaRect(hull),rp=cv.RotatedRect.points(rect).map(q=>({x:q.x,y:q.y}));
+        const ap=new cv.Mat();cv.approxPolyDP(hull,ap,.03*cv.arcLength(hull,true),true);
+        if(ap.rows===4){const q=[];for(let k=0;k<4;k++)q.push({x:ap.data32S[2*k],y:ap.data32S[2*k+1]});
+          const qa=cv.contourArea(hull);if(qa>.9*rect.size.width*rect.size.height)pts=q}
+        pts=pts||rp;
+        const o=orderPts(pts),w=(dist(o[0],o[1])+dist(o[3],o[2]))/2,h=(dist(o[0],o[3])+dist(o[1],o[2]))/2,asp=Math.min(w,h)/Math.max(w,h);
+        const fit=1-Math.abs(asp-.716)/.12;
+        const mx=Math.min(...o.map(q=>q.x)),Mx=Math.max(...o.map(q=>q.x)),my=Math.min(...o.map(q=>q.y)),My=Math.max(...o.map(q=>q.y)),e=.012;
+        const touch=(mx<e*sm.width)+(Mx>(1-e)*sm.width)+(my<e*sm.height)+(My>(1-e)*sm.height);
+        if(touch>=3){hull.delete();ap.delete();c.delete();continue}
+        if(fit>0&&(!best||area*fit>best.score))best={score:area*fit,o,w,h};
+        hull.delete();ap.delete();c.delete();
+      }
+    }
+    if(!best)return null;
+    let o=best.o.map(q=>({x:q.x/sc,y:q.y/sc})),w=best.w/sc,h=best.h/sc;
+    if(w>h){o=[o[3],o[0],o[1],o[2]];[w,h]=[h,w]}
+    const OW=Math.max(700,Math.min(1400,Math.round(w))),OH=Math.round(OW*88/63);
+    const big=document.createElement('canvas');big.width=W;big.height=H;big.getContext('2d').drawImage(src,0,0);
+    const im=T(cv.imread(big)),M=T(cv.getPerspectiveTransform(
+      T(cv.matFromArray(4,1,cv.CV_32FC2,o.flatMap(q=>[q.x,q.y]))),
+      T(cv.matFromArray(4,1,cv.CV_32FC2,[0,0,OW,0,OW,OH,0,OH]))));
+    const out=T(new cv.Mat());
+    cv.warpPerspective(im,out,M,new cv.Size(OW,OH),cv.INTER_LINEAR,cv.BORDER_REPLICATE,new cv.Scalar());
+    const cvs=document.createElement('canvas');cv.imshow(cvs,out);return cvs;
+  }catch(e){return null}
+  finally{for(const m of mats)try{m.delete()}catch(e){}}
+}
+function rot180(cv0){const c=document.createElement('canvas');c.width=cv0.width;c.height=cv0.height;const g=c.getContext('2d');g.translate(c.width,c.height);g.rotate(Math.PI);g.drawImage(cv0,0,0);return c}
+
+async function scan(src,framed,preview){
+  $('shot').innerHTML=`<img alt="Ta photo" src="${preview}">`;
+  CANDS=[];showCands();$('mf').hidden=true;$('ocrd').hidden=true;
+  $('sh').textContent='Lecture de la carte…';$('shint').textContent='Ça peut prendre 15 à 30 secondes la première fois.';
+  $('sprog').hidden=false;$('spg').style.width='3%';
+  let pass=0,total=8,text='',R=[],card=null;
+  try{
+    await loadTess();
+    try{await loadCV();$('spg').style.width='10%';await new Promise(r=>setTimeout(r,30));card=detectCard(src)}catch(e){card=null}
+    if(card)$('shot').innerHTML=`<img alt="Carte repérée sur ta photo" src="${card.toDataURL('image/jpeg',.7)}">`;
+    $('spg').style.width='14%';
+    const w=await Tesseract.createWorker('fra',1,{workerPath:new URL('ocr/worker.min.js',location.href).href,corePath:new URL('ocr/',location.href).href,langPath:new URL('ocr',location.href).href,logger:m=>{if(m.status==='recognizing text')$('spg').style.width=(14+(pass+m.progress)/total*82)+'%'}});
+    await w.setParameters({user_defined_dpi:'300'});
+    await READY;
+    const runPlan=async(img,plan)=>{
+      for(const [bx,mode,psm,wl] of plan){
+        await w.setParameters({tessedit_pageseg_mode:psm,tessedit_char_whitelist:wl});
+        const r=await w.recognize(prep(crop(img,bx),mode));
+        text+=r.data.text+'\n';pass++;R=rank(text);if(good(R))return;
+      }
+    };
+    const NUM='0123456789/';
+    const strips=()=>{const pl=[];for(const y of [.62,.7,.78,.86])pl.push([[0,y,1,.14],'gray','11','']);pl.push([[0,.7,1,.3],'bin','11',NUM]);for(const y of [0,.08,.16])pl.push([[0,y,1,.16],'gray','6','']);return pl};
+    total=12;
+    if(card){
+      const plan=[[[0,0,1,.16],'gray','6',''],[[0,.82,1,.18],'gray','11',''],[[0,.82,1,.18],'bin','11',NUM],[[0,.82,1,.18],'gray','11',NUM]];
+      await runPlan(card,plan);
+      if(!R.length)await runPlan(rot180(card),plan);
+    }
+    if(!good(R))await runPlan(src,strips());
     await w.terminate();
     $('spg').style.width='100%';
-    await READY;
-    CANDS=match(a.data.text+'\n'+b.data.text);
+    CANDS=R.slice(0,8).map(x=>x[0]);
     if(CANDS.length){$('sh').textContent=CANDS.length===1?'Voici ta carte':'C\'est laquelle ?';$('shint').textContent='Touche ta carte pour voir son prix et l\'ajouter à ta Cartadex.'}
-    else{$('sh').textContent='Carte non reconnue';$('shint').textContent='Réessaie avec une photo plus nette, bien de face, ou tape son nom dans la recherche en haut.'}
+    else{$('sh').textContent='Carte non reconnue';$('shint').textContent='Essaie une photo plus nette, bien de face et sans reflet, ou cherche la carte à la main juste en dessous.'}
     showCands();
+    $('ocrtxt').textContent=(card?'(carte repérée)\n':'(carte non repérée)\n')+(text.trim()||'(rien de lisible)');$('ocrd').hidden=false;
     $('sh').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'});
-  }catch(e){$('sh').textContent='La lecture a échoué';$('shint').textContent='Vérifie ta connexion et réessaie, ou cherche la carte par son nom en haut.'}
-  $('sprog').hidden=true;
+  }catch(e){$('sh').textContent='La lecture a échoué';$('shint').textContent='Vérifie ta connexion et réessaie, ou cherche la carte à la main juste en dessous.'}
+  $('mf').hidden=false;$('sprog').hidden=true;
+}
+async function fromFile(f){
+  if(!f)return;
+  const url=URL.createObjectURL(f),im=new Image();im.src=url;
+  try{await im.decode()}catch(e){}
+  scan(im,false,url);
+}
+let stream=null;
+async function openCam(){
+  if(!navigator.mediaDevices?.getUserMedia){$('cam').click();return}
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:3840},height:{ideal:2160}},audio:false})}
+  catch(e){$('cam').click();return}
+  const v=$('vid');v.srcObject=stream;$('camov').hidden=false;document.body.style.overflow='hidden';
+  try{await v.play()}catch(e){}
+  try{await stream.getVideoTracks()[0].applyConstraints({advanced:[{focusMode:'continuous'}]})}catch(e){}
+}
+function closeCam(){
+  stream?.getTracks().forEach(t=>t.stop());stream=null;$('vid').srcObject=null;$('camov').hidden=true;document.body.style.overflow='';
+}
+function shoot(){
+  const v=$('vid'),vr=v.getBoundingClientRect(),g=$('guide').getBoundingClientRect(),vw=v.videoWidth,vh=v.videoHeight;
+  if(!vw)return;
+  const k=Math.max(vr.width/vw,vr.height/vh),ox=(vr.width-vw*k)/2,oy=(vr.height-vh*k)/2;
+  let sx=(g.left-vr.left-ox)/k,sy=(g.top-vr.top-oy)/k,sw=g.width/k,sh=g.height/k;
+  const ex=sw*.12,ey=sh*.12,x0=Math.max(0,sx-ex),y0=Math.max(0,sy-ey),x1=Math.min(vw,sx+sw+ex),y1=Math.min(vh,sy+sh+ey);
+  sx=x0;sy=y0;sw=x1-x0;sh=y1-y0;
+  const cv=document.createElement('canvas');cv.width=Math.round(sw);cv.height=Math.round(sh);
+  cv.getContext('2d').drawImage(v,sx,sy,sw,sh,0,0,cv.width,cv.height);
+  closeCam();scan(cv,true,cv.toDataURL('image/jpeg',.7));
 }
 
 /* ---------- vues ---------- */
@@ -396,7 +597,7 @@ async function load(){
     const k=/^\d+$/.test(c.l)?String(+c.l):c.l.toUpperCase();(NUMS[k]||=[]).push(c);
     const w=c._n.replace(/[^a-z0-9]+/g,' ').trim();if(w.length>=3){if(!nm.has(w))nm.set(w,[]);nm.get(w).push(c)}
   }
-  NAMES=[...nm];
+  NAMES=[...nm];SINGLE=NAMES.filter(x=>!x[0].includes(' '));
   const lk=c=>{const m=/^(\D*)(\d+)/.exec(c.l);return m?[m[1],+m[2]]:[c.l,0]};
   for(const k in BYSET)BYSET[k].sort((a,b)=>{const x=lk(a),y=lk(b);return x[0]<y[0]?-1:x[0]>y[0]?1:x[1]-y[1]});
   const series=[...new Set(Object.values(D.sets).sort((a,b)=>(b.d||'').localeCompare(a.d||'')).map(s=>s.s))].filter(Boolean);
@@ -413,8 +614,19 @@ function start(saved){
   load().catch(e=>{const st=$('st');if(st)st.textContent='Impossible de charger les cartes. Recharge la page.'});
 }
 addEventListener('hashchange',route);
-$('cam').addEventListener('change',e=>{scan(e.target.files[0]);e.target.value=''});
-$('pick').addEventListener('change',e=>{scan(e.target.files[0]);e.target.value=''});
+$('cam').addEventListener('change',e=>{fromFile(e.target.files[0]);e.target.value=''});
+$('pick').addEventListener('change',e=>{fromFile(e.target.files[0]);e.target.value=''});
+$('camb').addEventListener('click',openCam);
+$('camx').addEventListener('click',closeCam);
+$('shoot').addEventListener('click',shoot);
+$('mf').addEventListener('submit',async e=>{
+  e.preventDefault();const t=$('mq').value.trim();if(!t)return;await READY;
+  let c=rank(t).map(x=>x[0]);
+  if(!c.length){const q=norm(t);c=D.cards.filter(x=>x._n.includes(q)).sort((a,b)=>(price(b)??-1)-(price(a)??-1))}
+  CANDS=c.slice(0,12);showCands();
+  $('sh').textContent=CANDS.length?'Résultats de ta recherche':'Aucune carte trouvée';
+  $('shint').textContent=CANDS.length?'Touche ta carte pour voir son prix et l\'ajouter à ta Cartadex.':'Vérifie l\'orthographe, ou essaie seulement le numéro (par exemple 136/189).';
+});
 $('f').addEventListener('submit',e=>{e.preventDefault();$('q').blur()});
 let t;$('q').addEventListener('input',e=>{S.q=e.target.value;if(S.view!=='cartes')location.hash='cartes';clearTimeout(t);t=setTimeout(()=>render(),150)});
 $('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.tab=b.dataset.v;sync();render()});

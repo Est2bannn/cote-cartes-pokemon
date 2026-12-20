@@ -10,6 +10,7 @@ l'ajouter à sa Cartadex, un classeur dont on tourne les pages (toutes les carte
 
 - `index.html` : le site (aucune étape de build).
 - `cards.json` : instantané des prix, généré depuis l'API publique [TCGdex](https://tcgdex.dev).
+- `cv/` : OpenCV.js 4.10 (licence Apache 2.0), utilisé pour repérer la carte sur la photo et la redresser avant la lecture.
 - `ocr/` : Tesseract.js 5.1.1, son moteur WebAssembly et le modèle français (licence Apache 2.0).
 - `scripts/` : scripts Python pour régénérer `cards.json`
   (`fetch.py` télécharge chaque carte, `sets.py` les extensions, `build.py` produit le JSON).
