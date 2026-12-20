@@ -232,6 +232,8 @@ const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const eur=v=>v==null?'—':v.toLocaleString('fr-FR',{style:'currency',currency:'EUR',minimumFractionDigits:2});
 const usd=v=>v==null?'—':v.toLocaleString('fr-FR',{style:'currency',currency:'USD',minimumFractionDigits:2});
+const sx=n=>{let t=' '+norm(n).replace(/[^a-z0-9]+/g,' ').trim()+' ';if(/^m[ -]/i.test(n))t+='mega ';if(/^mega/.test(t.trim()))t+='m ';return t};
+const qmatch=(c,q)=>{const t=c._s||(c._s=sx(c.n));return q.split(/[^a-z0-9]+/).filter(Boolean).every(w=>t.includes(w))};
 const norm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const chg=c=>!c.x&&c.a7&&c.a30&&c.a30>=0.5?(c.a7-c.a30)/c.a30:null;
 const price=c=>c.e??c.a??null;
@@ -251,7 +253,7 @@ function addCol(id,d){const v=COL[id]||{n:0,t:Date.now()};v.n+=d;if(v.n<=0)delet
 
 function filtered(){
   const q=norm(S.q.trim()),min=+S.min;
-  let r=D.cards.filter(c=>(!q||c._n.includes(q))&&(!S.set||c.s===S.set)&&(!S.serie||D.sets[c.s]?.s===S.serie)&&(!S.rar||c.r===S.rar)&&(!S.lang||(S.lang==='fr'?!c.lg:c.lg===S.lang))&&(!min||(price(c)??0)>=min));
+  let r=D.cards.filter(c=>(!q||qmatch(c,q))&&(!S.set||c.s===S.set)&&(!S.serie||D.sets[c.s]?.s===S.serie)&&(!S.rar||c.r===S.rar)&&(!S.lang||(S.lang==='fr'?!c.lg:c.lg===S.lang))&&(!min||(price(c)??0)>=min));
   if(S.tab==='top')r.sort((a,b)=>(rk(b)??-1)-(rk(a)??-1));
   else if(S.tab==='up')r=r.filter(c=>chg(c)>0.02).sort((a,b)=>chg(b)-chg(a));
   else if(S.tab==='down')r=r.filter(c=>chg(c)<-0.02).sort((a,b)=>chg(a)-chg(b));
@@ -648,7 +650,7 @@ $('shoot').addEventListener('click',shoot);
 $('mf').addEventListener('submit',async e=>{
   e.preventDefault();const t=$('mq').value.trim();if(!t)return;await READY;
   let c=rank(t).map(x=>x[0]);
-  if(!c.length){const q=norm(t);c=D.cards.filter(x=>x._n.includes(q)).sort((a,b)=>(price(b)??-1)-(price(a)??-1))}
+  if(!c.length){const q=norm(t);c=D.cards.filter(x=>qmatch(x,q)).sort((a,b)=>(price(b)??-1)-(price(a)??-1))}
   CANDS=c.slice(0,12);showCands();
   $('sh').textContent=CANDS.length?'Résultats de ta recherche':'Aucune carte trouvée';
   $('shint').textContent=CANDS.length?'Touche ta carte pour voir son prix et l\'ajouter à ta Cartadex.':'Vérifie l\'orthographe, ou essaie seulement le numéro (par exemple 136/189).';
