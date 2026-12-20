@@ -236,7 +236,7 @@ const norm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerC
 const chg=c=>!c.x&&c.a7&&c.a30&&c.a30>=0.5?(c.a7-c.a30)/c.a30:null;
 const price=c=>c.e??c.a??null;
 const rk=c=>c.x?null:price(c);
-const img=(c,q)=>c.img?esc(c.img)+'/'+q+'.webp':c.ig?esc(c.ig)+(q==='high'?'_hires':'')+'.png':'';
+const img=(c,q)=>c.img?esc(c.img)+'/'+q+'.webp':c.ij?esc(c.ij):c.ig?esc(c.ig)+(q==='high'?'_hires':'')+'.png':'';
 const PAGE=60;
 let D=null,BY={},NUMS={},NAMES=[],SINGLE=[],list=[],shown=PAGE,CANDS=[],tess=null,done;
 const READY=new Promise(r=>done=r);
@@ -639,6 +639,7 @@ function start(saved){
   load().catch(e=>{const st=$('st');if(st)st.textContent='Impossible de charger les cartes. Recharge la page.'});
 }
 addEventListener('hashchange',route);
+addEventListener('error',e=>{const t=e.target;if(t&&t.tagName==='IMG'&&t.closest('.c,.slot'))t.style.visibility='hidden'},true);
 $('cam').addEventListener('change',e=>{fromFile(e.target.files[0]);e.target.value=''});
 $('pick').addEventListener('change',e=>{fromFile(e.target.files[0]);e.target.value=''});
 $('camb').addEventListener('click',openCam);
