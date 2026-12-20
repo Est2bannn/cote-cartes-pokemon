@@ -224,7 +224,7 @@ footer{border-top:1px solid var(--line);padding:20px 0 40px;font-size:13px;color
 
 <script>
 {
-const TYPE={Feu:'#f08030',Eau:'#5b8fe6',Plante:'#5fb84a','Électrique':'#f7cf2e',Psy:'#b05bd6',Combat:'#c0582f',Obscurité:'#4a4540',Métal:'#9aa4ad',Dragon:'#b49a32',Fée:'#ef8fc2',Incolore:'#d8d3c6',Dresseur:'#7a7a7a','Énergie':'#2f2f2f'};
+const TYPE={Feu:'#f08030',Eau:'#5b8fe6',Plante:'#5fb84a','Électrique':'#f7cf2e',Psy:'#b05bd6',Combat:'#c0582f',Obscurité:'#4a4540',Métal:'#9aa4ad',Dragon:'#b49a32',Fée:'#ef8fc2',Incolore:'#d8d3c6',Fire:'#f08030',Water:'#5b8fe6',Grass:'#5fb84a',Lightning:'#f7cf2e',Psychic:'#b05bd6',Fighting:'#c0582f',Darkness:'#4a4540',Colorless:'#d8d3c6',Fairy:'#ef8fc2',Trainer:'#7a7a7a',Energy:'#2f2f2f',Dresseur:'#7a7a7a','Énergie':'#2f2f2f'};
 const VAR={normal:'Normale','reverse-holofoil':'Reverse','holofoil':'Holo','1st-edition-holofoil':'1re éd. holo','unlimited-holofoil':'Holo illimitée','1st-edition':'1re édition','unlimited':'Illimitée'};
 const VIEWS=['cartes','scanner','collection'];
 const $=i=>document.getElementById(i);
@@ -589,7 +589,7 @@ function sync(){
 async function load(){
   const r=await fetch('cards.json');
   const rd=r.body.getReader(),parts=[];let n=0;
-  for(;;){const x=await rd.read();if(x.done)break;parts.push(x.value);n+=x.value.length;$('pg').style.width=Math.min(98,n/51000)+'%'}
+  for(;;){const x=await rd.read();if(x.done)break;parts.push(x.value);n+=x.value.length;$('pg').style.width=Math.min(98,n/56000)+'%'}
   D=JSON.parse(await new Blob(parts).text());
   const nm=new Map();
   for(const c of D.cards){

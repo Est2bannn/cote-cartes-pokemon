@@ -1,6 +1,6 @@
 # Cartadex, la cote de tes cartes Pokémon
 
-Application web (site statique) qui donne le prix du marché de chaque carte Pokémon (22 349 cartes en français) :
+Application web (site statique) qui donne le prix du marché de chaque carte Pokémon (plus de 24 000 cartes, en français et, pour les extensions jamais sorties en français, en anglais) :
 cote Cardmarket en euros et prix TCGPlayer en dollars, avec recherche, filtres et classements
 (les plus chères, en hausse, en baisse, dernières sorties).
 

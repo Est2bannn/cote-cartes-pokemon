@@ -1,8 +1,10 @@
 import json, glob, os
 sets=json.load(open('data/sets.json'))
+enimg={c['id']:c.get('image') for c in json.load(open('data/en_cards.json'))}
+sets.update(json.load(open('data/sets_en.json')))
 r2=lambda x: round(x,2) if isinstance(x,(int,float)) and x>0 else None
 rows=[]
-for f in glob.glob('data/raw/*.json'):
+for f in glob.glob('data/raw/*.json')+glob.glob('data/raw_en/*.json'):
     d=json.load(open(f)); p=d.get('pricing') or {}
     cm=p.get('cardmarket') or {}; tp=p.get('tcgplayer') or {}
     tv={k:r2(v.get('marketPrice') or v.get('midPrice')) for k,v in tp.items() if isinstance(v,dict)}
@@ -10,9 +12,9 @@ for f in glob.glob('data/raw/*.json'):
     tpid=next((v.get('productId') for v in tp.values() if isinstance(v,dict) and v.get('productId')),None)
     s=d.get('set',{}); si=sets.get(s.get('id'),{})
     oc=(s.get('cardCount') or {}).get('official')
-    if oc and s.get('id') in sets: sets[s['id']]['c']=oc
+    if oc and s.get('id') in sets and not sets[s['id']].get('c'): sets[s['id']]['c']=oc
     rows.append({'i':d['id'],'n':d['name'],'s':s.get('id'),'l':d.get('localId'),'r':d.get('rarity') or '',
-      't':(d.get('types') or [d.get('category','')])[0],'img':d.get('image'),
+      't':(d.get('types') or [d.get('category','')])[0],'img':d.get('image') or enimg.get(d['id']),
       'e':r2(cm.get('trend')) ,'a':r2(cm.get('avg')),'lo':r2(cm.get('low')),'a7':r2(cm.get('avg7')),'a30':r2(cm.get('avg30')),
       'eh':r2(cm.get('trend-holo')),'cm':cm.get('idProduct'),'u':tv or None,'tp':tpid})
 import collections
